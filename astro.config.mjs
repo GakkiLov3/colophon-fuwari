@@ -8,26 +8,32 @@ import expressiveCode from "astro-expressive-code";
 import icon from "astro-icon";
 import { defineConfig } from "astro/config";
 import rehypeAutolinkHeadings from "rehype-autolink-headings";
-import rehypeComponents from "rehype-components"; /* Render the custom directive content */
 import rehypeKatex from "rehype-katex";
 import rehypeSlug from "rehype-slug";
 import remarkDirective from "remark-directive"; /* Handle directives */
-import remarkGithubAdmonitionsToDirectives from "remark-github-admonitions-to-directives";
 import remarkMath from "remark-math";
 import remarkSectionize from "remark-sectionize";
-import { expressiveCodeConfig } from "./src/config.ts";
+import { expressiveCodeConfig, siteConfig, siteFeatures } from "./src/config.ts";
 import { pluginLanguageBadge } from "./src/plugins/expressive-code/language-badge.ts";
-import { AdmonitionComponent } from "./src/plugins/rehype-component-admonition.mjs";
-import { GithubCardComponent } from "./src/plugins/rehype-component-github-card.mjs";
-import { parseDirectiveNode } from "./src/plugins/remark-directive-rehype.js";
 import { remarkExcerpt } from "./src/plugins/remark-excerpt.js";
 import { remarkReadingTime } from "./src/plugins/remark-reading-time.mjs";
+import { rehypeImgMeta } from "./src/_colophon/images.ts";
+import {
+	colophonRemarkPlugin,
+	colophonTaskCheckboxRehype,
+	colophonTaskLabels,
+	colophonVideoTitle,
+} from "./src/_colophon/markdown.ts";
+const taskLabels = colophonTaskLabels(String(siteConfig.lang));
+const videoTitle = colophonVideoTitle(String(siteConfig.lang));
+import { colophonKatexWoff2Plugin } from "./src/_colophon/katex.ts";
 import { pluginCustomCopyButton } from "./src/plugins/expressive-code/custom-copy-button.js";
 
 // https://astro.build/config
 export default defineConfig({
-	site: process.env.SITE_URL || "https://fuwari.vercel.app/",
+	site: process.env.SITE_URL || "https://example.com/",
 	base: process.env.BASE_PATH || "/",
+	outDir: process.env.SITE_OUT_DIR || "./dist",
 	trailingSlash: "always",
 	integrations: [
 		tailwind({
@@ -61,7 +67,7 @@ export default defineConfig({
 				pluginCollapsibleSections(),
 				pluginLineNumbers(),
 				pluginLanguageBadge(),
-				pluginCustomCopyButton()
+				pluginCustomCopyButton(({ zh_CN: "复制代码", zh_TW: "複製程式碼", en: "Copy code", ko: "코드 복사", ja: "コードをコピー" })[siteConfig.lang] ?? "Copy code")
 			],
 			defaultProps: {
 				wrap: true,
@@ -100,34 +106,22 @@ export default defineConfig({
 			}
 		}),
         svelte(),
-		sitemap(),
+		sitemap({ lastmod: new Date() }),
 	],
 	markdown: {
 		remarkPlugins: [
 			remarkMath,
 			remarkReadingTime,
 			remarkExcerpt,
-			remarkGithubAdmonitionsToDirectives,
 			remarkDirective,
+			[colophonRemarkPlugin, { videoTitle }],
 			remarkSectionize,
-			parseDirectiveNode,
 		],
 		rehypePlugins: [
-			rehypeKatex,
+			...(siteFeatures.katex ? [rehypeKatex] : []),
 			rehypeSlug,
-			[
-				rehypeComponents,
-				{
-					components: {
-						github: GithubCardComponent,
-						note: (x, y) => AdmonitionComponent(x, y, "note"),
-						tip: (x, y) => AdmonitionComponent(x, y, "tip"),
-						important: (x, y) => AdmonitionComponent(x, y, "important"),
-						caution: (x, y) => AdmonitionComponent(x, y, "caution"),
-						warning: (x, y) => AdmonitionComponent(x, y, "warning"),
-					},
-				},
-			],
+			[colophonTaskCheckboxRehype, taskLabels],
+			rehypeImgMeta,
 			[
 				rehypeAutolinkHeadings,
 				{
@@ -154,6 +148,7 @@ export default defineConfig({
 		],
 	},
 	vite: {
+		plugins: [colophonKatexWoff2Plugin()],
 		build: {
 			rollupOptions: {
 				onwarn(warning, warn) {

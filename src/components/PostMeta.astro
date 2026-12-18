@@ -2,7 +2,8 @@
 import { Icon } from "astro-icon/components";
 import I18nKey from "../i18n/i18nKey";
 import { i18n } from "../i18n/translation";
-import { formatDateToYYYYMMDD } from "../utils/date-utils";
+import { siteConfig } from "../config";
+const dateFmt = new Intl.DateTimeFormat(String(siteConfig.lang).replace("_", "-"), { year: "numeric", month: "2-digit", day: "2-digit" });
 import { getCategoryUrl, getTagUrl } from "../utils/url-utils";
 
 interface Props {
@@ -32,7 +33,7 @@ const className = Astro.props.class;
         >
             <Icon name="material-symbols:calendar-today-outline-rounded" class="text-xl"></Icon>
         </div>
-        <span class="text-50 text-sm font-medium">{formatDateToYYYYMMDD(published)}</span>
+        <span class="text-50 text-sm font-medium">{dateFmt.format(published)}</span>
     </div>
 
     <!-- update date -->
@@ -42,11 +43,12 @@ const className = Astro.props.class;
             >
                 <Icon name="material-symbols:edit-calendar-outline-rounded" class="text-xl"></Icon>
             </div>
-            <span class="text-50 text-sm font-medium">{formatDateToYYYYMMDD(updated)}</span>
+            <span class="text-50 text-sm font-medium">{dateFmt.format(updated)}</span>
         </div>
     )}
 
-    <!-- categories -->
+    <!-- 分类不做：Colophon 只用标签；空分类不再显示「未分类」 -->
+    {category && (
     <div class="flex items-center">
         <div class="meta-icon"
         >
@@ -56,10 +58,11 @@ const className = Astro.props.class;
             <a href={getCategoryUrl(category)} aria-label={`View all posts in the ${category} category`}
                class="link-lg transition text-50 text-sm font-medium
                             hover:text-[var(--primary)] dark:hover:text-[var(--primary)] whitespace-nowrap">
-                {category || i18n(I18nKey.uncategorized)}
+                {category}
             </a>
         </div>
     </div>
+    )}
 
     <!-- tags -->
     <div class:list={["items-center", {"flex": !hideTagsForMobile, "hidden md:flex": hideTagsForMobile}]}>

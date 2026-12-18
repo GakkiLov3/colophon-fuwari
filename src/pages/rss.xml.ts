@@ -4,7 +4,7 @@ import { url } from "@utils/url-utils";
 import type { APIContext } from "astro";
 import MarkdownIt from "markdown-it";
 import sanitizeHtml from "sanitize-html";
-import { siteConfig } from "@/config";
+import { siteConfig, siteFeatures } from "@/config";
 
 const parser = new MarkdownIt();
 
@@ -17,12 +17,13 @@ function stripInvalidXmlChars(str: string): string {
 }
 
 export async function GET(context: APIContext) {
-	const blog = await getSortedPosts();
+	const blog = siteFeatures.rss ? await getSortedPosts() : [];
+	const feedSite = new URL(import.meta.env.BASE_URL, context.site ?? "https://example.com/").href;
 
 	return rss({
 		title: siteConfig.title,
 		description: siteConfig.subtitle || "No description",
-		site: context.site ?? "https://fuwari.vercel.app",
+		site: feedSite,
 		items: blog.map((post) => {
 			const content =
 				typeof post.body === "string" ? post.body : String(post.body || "");
